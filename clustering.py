@@ -5,6 +5,13 @@ from sklearn.metrics import silhouette_score
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import normalize
 from sklearn.feature_extraction.text import TfidfVectorizer
+from functools import lru_cache
+
+
+@lru_cache(maxsize=1)
+def get_model():
+    # Load the embedding model once and reuse it (loading is the slowest step)
+    return SentenceTransformer('all-MiniLM-L6-v2')
 
 #converts cleaned text into vector embedding using all-MiniLM-L6-v2 transformer model
 #this model converts similar docs into similar vector directions
@@ -12,7 +19,7 @@ def vectorize_documents(texts):
     if not texts:
         return np.array([])
 
-    model = SentenceTransformer('all-MiniLM-L6-v2')
+    model = get_model()
     
     embeddings = []
     for text in texts:
@@ -93,7 +100,7 @@ def find_outliers(embeddings, labels, centers, threshold=2.0):
 
 def describe_centroids(embeddings, labels, centers, doc_names, cleaned_texts, top_n=8):
  
-    model = SentenceTransformer('all-MiniLM-L6-v2')
+    model = get_model()
     unique_clusters = sorted(set(labels))
     results = {}
 
@@ -133,7 +140,8 @@ def describe_centroids(embeddings, labels, centers, doc_names, cleaned_texts, to
             similarities = term_embeddings @ centroid_norm
             ranked_idx = similarities.argsort()[::-1]
             top_keywords = [candidate_terms[i] for i in ranked_idx[:top_n]]
-        else:            top_keywords = []
+        else:
+            top_keywords = []
 
         results[cluster_id] = {
             "documents": member_names,
